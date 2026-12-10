@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作日誌</title>
+<style>
+  body{font-family:sans-serif;max-width:600px;margin:auto;padding:16px}
+  label{display:block;margin-top:12px;font-weight:bold}
+  input,select,textarea{width:100%;padding:8px;box-sizing:border-box}
+  button{margin-top:12px;padding:10px 16px}
+  .item{margin-top:6px}
+</style>
+</head>
+<body>
+<h2>工作日誌</h2>
+
+<label>日期</label><input type="date" id="date">
+<label>施作單位</label>
+<select id="unit"><option>A 廠</option><option>B 廠</option></select>
+
+<label>出勤人員</label>
+<div id="people">
+  <label><input type="checkbox" value="王小明" style="width:auto">王小明</label>
+  <label><input type="checkbox" value="李大華" style="width:auto">李大華</label>
+</div>
+
+<label>工作項目</label>
+<div id="items"></div>
+<button type="button" onclick="addItem()">＋新增工作項目</button>
+
+<label>照片</label><input type="file" id="photos" accept="image/*" multiple>
+<label>備註</label><textarea id="note" rows="3"></textarea>
+
+<button onclick="submitForm()" id="btn">送出</button>
+<p id="msg"></p>
+
+<script>
+const SCRIPT_URL = '貼上你的 Apps Script 網址';
+const TOKEN = 'my-secret-123';
+
+function addItem(){
+  const d = document.createElement('div'); d.className='item';
+  d.innerHTML = '<input placeholder="工作內容">';
+  document.getElementById('items').appendChild(d);
+}
+addItem();
+
+// 把照片縮小後轉成 base64，避免檔案太大
+function toBase64(file){
+  return new Promise(res=>{
+    const img = new Image(), r = new FileReader();
+    r.onload = e => { img.src = e.target.result; };
+    img.onload = () => {
+      const c = document.createElement('canvas'), s = Math.min(1, 1280/img.width);
+      c.width = img.width*s; c.height = img.height*s;
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      res({name:file.name, type:'image/jpeg', base64:c.toDataURL('image/jpeg',0.8).split(',')[1]});
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+async function submitForm(){
+  const btn = document.getElementById('btn'), msg = document.getElementById('msg');
+  btn.disabled = true; msg.textContent = '送出中…';
+  const data = {
+    token: TOKEN,
+    date: document.getElementById('date').value,
+    unit: document.getElementById('unit').value,
+    people: [...document.querySelectorAll('#people input:checked')].map(x=>x.value),
+    items: [...document.querySelectorAll('#items input')].map(x=>x.value).filter(Boolean),
+    note: document.getElementById('note').value,
+    photos: await Promise.all([...document.getElementById('photos').files].map(toBase64))
+  };
+  try{
+    // 用 text/plain 送出，可以避開瀏覽器的跨網域（CORS）限制
+    const r = await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data)});
+    const j = await r.json();
+    msg.textContent = j.ok ? '✅ 已存入試算表' : '❌ ' + j.msg;
+  }catch(e){ msg.textContent = '❌ 送出失敗：' + e; }
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>
