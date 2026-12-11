@@ -2,85 +2,849 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>工作日誌</title>
 <style>
-  body{font-family:sans-serif;max-width:600px;margin:auto;padding:16px}
-  label{display:block;margin-top:12px;font-weight:bold}
-  input,select,textarea{width:100%;padding:8px;box-sizing:border-box}
-  button{margin-top:12px;padding:10px 16px}
-  .item{margin-top:6px}
+  :root{
+    --ink:#1a2332;
+    --steel:#2d5a8c;
+    --steel-dark:#1e3d5f;
+    --amber:#e8a13a;
+    --line:#c8d0da;
+    --bg:#eef1f5;
+    --card:#ffffff;
+    --muted:#6b7684;
+    --danger:#c0392b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    font-family:-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.5;
+    padding-bottom:90px;
+  }
+  header{
+    background:var(--steel-dark);
+    color:#fff;
+    padding:18px 16px;
+    position:-webkit-sticky;position:sticky;top:0;z-index:20;
+    box-shadow:0 2px 10px rgba(0,0,0,.18);
+  }
+  header .eyebrow{
+    font-size:12px;letter-spacing:3px;color:var(--amber);
+    text-transform:uppercase;font-weight:700;margin-bottom:2px;
+  }
+  header h1{margin:0;font-size:26px;font-weight:900;letter-spacing:1.5px;line-height:1.25;}
+  .wrap{max-width:640px;margin:0 auto;padding:16px;}
+  .card{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:16px;margin-bottom:14px;
+    box-shadow:0 1px 3px rgba(20,30,50,.06);
+  }
+  .card-title{
+    display:flex;align-items:center;gap:8px;
+    font-size:13px;font-weight:800;color:var(--steel);
+    letter-spacing:1px;margin-bottom:14px;
+    border-left:4px solid var(--amber);padding-left:10px;
+  }
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px;}
+  input[type=text],input[type=date],input[type=number],textarea,select{
+    width:100%;border:1.5px solid var(--line);border-radius:10px;
+    padding:12px;font-size:16px;font-family:inherit;color:var(--ink);
+    background:#fbfcfd;box-sizing:border-box;max-width:100%;
+  }
+  input[type=date]{-webkit-appearance:none;appearance:none;}
+  select{
+    -webkit-appearance:none;appearance:none;
+    background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%232d5a8c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 14px center;padding-right:38px;
+  }
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--steel);background:#fff;}
+  input[readonly]{background:#eef2f7;color:var(--steel-dark);font-weight:700;cursor:default;}
+  textarea{resize:vertical;min-height:60px;}
+  .row{display:flex;gap:12px;flex-wrap:wrap;}
+  .row>div{flex:1 1 100%;}
+  .col-date{flex:1 1 100%;}
+  .col-count{flex:1 1 100%;}
+  .field{margin-bottom:16px;}
+  .field:last-child{margin-bottom:0;}
+  /* 日曆欄位在手機上置左對齊、留足高度 */
+  input[type=date]{text-align:left;min-height:48px;}
+
+  .item-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;}
+  .item-row .num{
+    flex-shrink:0;width:26px;height:26px;margin-top:9px;
+    background:var(--steel);color:#fff;border-radius:7px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;
+  }
+  .item-row textarea{flex:1;}
+  .item-body{flex:1;display:flex;flex-direction:column;gap:8px;}
+  .item-cat{margin:0;}
+  .btn-del{
+    flex-shrink:0;width:38px;height:44px;margin-top:1px;
+    background:#fbeceb;color:var(--danger);border:1.5px solid #f0d0cd;
+    border-radius:10px;font-size:20px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .btn-add{
+    width:100%;padding:12px;background:#eef4fb;color:var(--steel);
+    border:1.5px dashed var(--steel);border-radius:10px;
+    font-size:15px;font-weight:700;cursor:pointer;margin-top:4px;
+  }
+  .btn-add:active{background:#dfeaf6;}
+
+  .people-input{display:flex;gap:8px;margin-bottom:12px;}
+  .people-input input{flex:1;}
+  .people-input button{
+    flex-shrink:0;padding:0 18px;background:var(--steel);color:#fff;
+    border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    background:#eaf0f7;color:var(--steel-dark);border:1px solid #cfdcea;
+    padding:7px 10px 7px 14px;border-radius:20px;font-size:14px;font-weight:600;
+  }
+  .chip span{cursor:pointer;font-size:17px;color:var(--muted);line-height:1;}
+
+  /* 多選下拉面板 */
+  .ms-wrap{position:relative;margin-bottom:12px;}
+  .ms-trigger{
+    width:100%;display:flex;align-items:center;justify-content:space-between;
+    border:1.5px solid var(--line);border-radius:10px;background:#fbfcfd;
+    padding:12px;font-size:16px;font-family:inherit;color:var(--ink);
+    cursor:pointer;box-sizing:border-box;
+  }
+  .ms-trigger .ms-caret{color:var(--steel);font-size:14px;}
+  .ms-trigger.open{border-color:var(--steel);background:#fff;}
+  .ms-panel{
+    margin-top:8px;border:1.5px solid var(--steel);border-radius:12px;
+    background:#fff;padding:8px;box-shadow:0 6px 20px rgba(20,30,50,.12);
+  }
+  .ms-opt{
+    display:flex;align-items:center;gap:10px;padding:11px 10px;
+    font-size:16px;border-radius:8px;cursor:pointer;
+  }
+  .ms-opt:active{background:#eef4fb;}
+  .ms-opt input{width:20px;height:20px;accent-color:var(--steel);flex-shrink:0;}
+  .ms-other{border-top:1px solid var(--line);margin-top:6px;padding:10px 6px 4px;}
+  .ms-other-label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:600;}
+  .ms-other input{width:100%;box-sizing:border-box;}
+  .ms-confirm{
+    width:100%;margin-top:10px;padding:13px;background:var(--amber);color:#3a2600;
+    border:none;border-radius:10px;font-size:16px;font-weight:800;cursor:pointer;letter-spacing:1px;
+  }
+  .ms-confirm:active{background:#d8901f;}
+
+  .photo-block{
+    border:1px solid var(--line);border-radius:12px;
+    padding:12px;margin-bottom:12px;background:#fafbfc;
+  }
+  .photo-block img{
+    width:100%;border-radius:8px;display:block;margin-bottom:10px;
+    max-height:280px;object-fit:cover;background:#e5e9ee;
+  }
+  .photo-block .cap-row{display:flex;gap:8px;align-items:center;}
+  .photo-block .cap-row input{flex:1;}
+  .photo-add{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:6px;width:100%;padding:26px;background:#eef4fb;
+    border:1.5px dashed var(--steel);border-radius:12px;
+    color:var(--steel);font-size:15px;font-weight:700;cursor:pointer;
+  }
+  .photo-add svg{width:28px;height:28px;}
+  input[type=file]{display:none;}
+
+  .actionbar{
+    position:fixed;bottom:0;left:0;right:0;z-index:30;
+    background:#fff;border-top:1px solid var(--line);
+    padding:12px 16px;
+    box-shadow:0 -2px 12px rgba(20,30,50,.08);
+  }
+  .actionbar .inner{max-width:640px;margin:0 auto;display:flex;gap:10px;width:100%;}
+  .btn-primary{
+    flex:1;padding:15px;background:var(--amber);color:#3a2600;
+    border:none;border-radius:12px;font-size:16px;font-weight:800;
+    cursor:pointer;letter-spacing:1px;
+  }
+  .btn-primary:active{background:#d8901f;}
+  .btn-ghost{
+    padding:15px 18px;background:#fff;color:var(--steel);
+    border:1.5px solid var(--steel);border-radius:12px;
+    font-size:15px;font-weight:700;cursor:pointer;
+  }
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;}
+  .loadwarn{
+    display:none;background:#fff8e6;border:1px solid #e8cf8a;color:#8a6d1e;
+    border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:14px;
+  }
+
+  /* ===== PDF render sheet ===== */
+  #sheet{
+    position:absolute;left:-9999px;top:0;width:794px;background:#fff;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    color:#000;
+  }
+  #sheet .doc{padding:40px 46px;}
+  #sheet h2{text-align:center;font-size:32px;font-weight:900;margin:0 0 20px;letter-spacing:3px;color:#000;border-bottom:3px solid #000;padding-bottom:12px;}
+  #sheet h2 .cohdr{display:block;font-size:17px;font-weight:700;letter-spacing:1px;margin-bottom:6px;color:#000;}
+  #sheet table{width:100%;border-collapse:collapse;table-layout:fixed;}
+  #sheet td{border:1px solid #000;padding:10px 12px;font-size:15px;vertical-align:top;word-break:break-word;}
+  #sheet .th{text-align:center;font-weight:700;background:#f2f2f2;}
+  #sheet .cap{text-align:center;font-weight:600;background:#fafafa;}
+  #sheet .photo-cell{text-align:center;padding:14px;}
+  #sheet .photo-cell img{max-width:100%;max-height:420px;}
+  /* 照片兩張並排（格狀）*/
+  #sheet .photo-wrap{padding:0;}
+  #sheet .pgrid{width:100%;border-collapse:collapse;table-layout:fixed;}
+  #sheet .pgrid-cell{width:50%;text-align:center;vertical-align:top;padding:0;border:1px solid #000;}
+  #sheet .pgrid-cell .pcap{
+    font-size:14px;font-weight:600;text-align:center;
+    padding:8px 10px;border-bottom:1px solid #000;background:#fafafa;
+    line-height:1.4;
+  }
+  #sheet .pgrid-cell img{width:100%;display:block;max-height:300px;object-fit:contain;background:#fff;padding:6px;}
+  #sheet .pgrid-cell[colspan] img{max-height:360px;object-fit:contain;}
+  #sheet .pgrid-empty{background:#fff;}
+  /* 每頁固定 A4，照片 2×2 四格 */
+  #sheet .page{width:794px;height:1123px;padding:40px 46px;box-sizing:border-box;display:flex;flex-direction:column;background:#fff;overflow:hidden;}
+  #sheet .page table{flex-shrink:0;}
+  #sheet .p4{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;border:1px solid #000;border-top:none;}
+  #sheet .p4-cell{display:flex;flex-direction:column;min-height:0;border-top:1px solid #000;}
+  #sheet .p4-cell:nth-child(odd){border-right:1px solid #000;}
+  #sheet .p4-cap{flex-shrink:0;min-height:36px;font-size:14px;font-weight:600;text-align:center;padding:8px 10px;border-bottom:1px solid #000;background:#fafafa;line-height:1.4;word-break:break-word;}
+  #sheet .p4-img{flex:1;min-height:0;margin:8px;background-repeat:no-repeat;background-position:center;background-size:contain;}
+  #sheet .note-row{flex-shrink:0;}
+  #sheet .items p{margin:0 0 6px;}
+  #sheet .items p:last-child{margin:0;}
+
+  /* ===== 預覽確認視窗 ===== */
+  #previewModal{position:fixed;inset:0;z-index:100;}
+  .pv-backdrop{position:absolute;inset:0;background:rgba(15,25,45,.6);}
+  .pv-box{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:calc(100% - 28px);max-width:560px;max-height:calc(100% - 40px);
+    background:#fff;border-radius:16px;display:flex;flex-direction:column;
+    overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.3);
+  }
+  .pv-head{
+    padding:14px 18px;background:var(--steel-dark);color:#fff;
+    font-size:15px;font-weight:700;letter-spacing:.5px;flex-shrink:0;
+  }
+  .pv-body{
+    padding:14px;overflow-y:auto;background:#f0f3f7;flex:1;
+    -webkit-overflow-scrolling:touch;
+  }
+  .pv-body img+img{margin-top:12px;}
+  .pv-body img{
+    width:100%;display:block;border:1px solid var(--line);
+    border-radius:6px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);
+  }
+  .pv-foot{
+    display:flex;gap:10px;padding:12px 14px;border-top:1px solid var(--line);
+    background:#fff;flex-shrink:0;
+  }
+  .pv-back{
+    flex:1;padding:14px;background:#fff;color:var(--steel);
+    border:1.5px solid var(--steel);border-radius:12px;
+    font-size:15px;font-weight:700;cursor:pointer;
+  }
+  .pv-go{
+    flex:1.4;padding:14px;background:var(--amber);color:#3a2600;
+    border:none;border-radius:12px;font-size:16px;font-weight:800;
+    letter-spacing:1px;cursor:pointer;
+  }
+  .pv-go:active{background:#d8901f;}
 </style>
 </head>
 <body>
-<h2>工作日誌</h2>
 
-<label>日期</label><input type="date" id="date">
-<label>施作單位</label>
-<select id="unit"><option>A 廠</option><option>B 廠</option></select>
+<header>
+  <div class="eyebrow" id="companyName"></div>
+  <h1 id="pageTitle"></h1>
+</header>
 
-<label>出勤人員</label>
-<div id="people">
-  <label><input type="checkbox" value="王小明" style="width:auto">王小明</label>
-  <label><input type="checkbox" value="李大華" style="width:auto">李大華</label>
+<div class="wrap">
+
+  <div class="loadwarn" id="loadwarn">
+    PDF 元件仍在載入中，若一直無法輸出，請確認手機有連上網路，然後重新整理頁面。
+  </div>
+
+  <div class="card">
+    <div class="card-title">基本資訊</div>
+    <div class="field">
+      <label>施作單位</label>
+      <select id="unitInput"></select>
+    </div>
+    <div class="field">
+      <label>出勤人員</label>
+      <div class="ms-wrap">
+        <button type="button" id="msTrigger" class="ms-trigger">
+          <span id="msTriggerText">請先選擇施作單位</span>
+          <span class="ms-caret">▾</span>
+        </button>
+        <div id="msPanel" class="ms-panel" style="display:none;">
+          <div id="msOpts"><div class="hint" style="padding:10px 6px;margin:0;">請先在上方選擇施作單位，這裡就會列出該單位人員。</div></div>
+          <div class="ms-other">
+            <label class="ms-other-label">其他（可輸入多位，以頓號、逗號或空白分隔）</label>
+            <input type="text" id="msOther" placeholder="例：王小明、李大華">
+          </div>
+          <button type="button" id="msConfirm" class="ms-confirm">確定帶入名單</button>
+        </div>
+      </div>
+      <div class="chips" id="peopleChips"></div>
+      <div class="hint">先選施作單位，再勾選該單位人員（可加「其他」），按「確定」帶入名單，人數自動計算。</div>
+    </div>
+    <div class="row field">
+      <div class="col-date">
+        <label>工作日期</label>
+        <input type="date" id="dateInput">
+        <div class="hint" id="dateShow" style="margin-top:6px;font-weight:600;color:var(--steel);"></div>
+      </div>
+      <div class="col-count">
+        <label>出勤人數（自動）</label>
+        <input type="number" id="countInput" placeholder="0" min="0" readonly="">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">工作項目</div>
+    <div id="itemList"></div>
+    <button class="btn-add" id="addItemBtn" type="button">＋ 新增工作項目</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">工作照片</div>
+    <div id="photoList"></div>
+    <label class="photo-add" for="photoInput">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path><circle cx="12" cy="13" r="3"></circle></svg>
+      拍照或選擇照片
+    </label>
+    <input type="file" id="photoInput" accept="image/*" multiple="">
+    <div class="hint">可加入多張，每張下方可填說明、調整順序或刪除。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">備註</div>
+    <textarea id="noteInput" placeholder="例：協助搬移設備"></textarea>
+  </div>
+
 </div>
 
-<label>工作項目</label>
-<div id="items"></div>
-<button type="button" onclick="addItem()">＋新增工作項目</button>
+<div class="actionbar">
+  <div class="inner">
+    <button class="btn-ghost" id="clearBtn" type="button">清空</button>
+    <button class="btn-primary" id="pdfBtn" type="button">輸出 PDF</button>
+  </div>
+</div>
 
-<label>照片</label><input type="file" id="photos" accept="image/*" multiple>
-<label>備註</label><textarea id="note" rows="3"></textarea>
+<div id="sheet"></div>
 
-<button onclick="submitForm()" id="btn">送出</button>
-<p id="msg"></p>
+<!-- 預覽確認視窗 -->
+<div id="previewModal" style="display:none;">
+  <div class="pv-backdrop"></div>
+  <div class="pv-box">
+    <div class="pv-head">請初審內容，確認無誤再轉出</div>
+    <div class="pv-body" id="pvPages"></div>
+    <div class="pv-foot">
+      <button class="pv-back" id="pvBack" type="button">返回修改</button>
+      <button class="pv-go" id="pvGo" type="button">確定轉出</button>
+    </div>
+  </div>
+</div>
 
 <script>
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz5cylcLc7tIdZ58BRUBt9WmviYOD-p2BW1bjEa3o-LEH_Z48R12ZagIfX8Ur91EbtCPw/exec';
-const TOKEN = '1234';
+/* ================================================================ */
+/*  ★★★ 只要改這一區 ★★★                                            */
+/* ================================================================ */
+var COMPANY = "大云";                 // 公司名稱（標題上方小字、PDF 表頭）
+var TITLE   = "工作日誌";             // 頁面與 PDF 大標題
 
-function addItem(){
-  const d = document.createElement('div'); d.className='item';
-  d.innerHTML = '<input placeholder="工作內容">';
-  document.getElementById('items').appendChild(d);
+// Google Apps Script 部署網址（/exec 結尾）
+var CLOUD_URL   = "https://script.google.com/macros/s/AKfycbz5cylcLc7tIdZ58BRUBt9WmviYOD-p2BW1bjEa3o-LEH_Z48R12ZagIfX8Ur91EbtCPw/exec";
+// 密碼：要和 Apps Script 第一行 TOKEN 完全一樣
+var CLOUD_TOKEN = "1234";
+
+// 施作單位與人員名單（要增減單位或人員改這裡）
+var UNIT_PEOPLE = {
+  '單位A': ['王小明','李大華','陳小美'],
+  '單位B': ['張三','李四'],
+  '單位C': ['林五']
+};
+/* ================================================================ */
+
+/* 蒐集工作項目：回傳「大類：內容」字串陣列 */
+function collectItems(){
+  var rows=document.querySelectorAll('#itemList .item-row');
+  var out=[];
+  for(var i=0;i<rows.length;i++){
+    var txt=rows[i].querySelector('.item-content');
+    var content=txt?txt.value.trim():'';
+    if(content){ out.push(content); }
+  }
+  return out;
 }
-addItem();
 
-// 把照片縮小後轉成 base64，避免檔案太大
-function toBase64(file){
-  return new Promise(res=>{
-    const img = new Image(), r = new FileReader();
-    r.onload = e => { img.src = e.target.result; };
-    img.onload = () => {
-      const c = document.createElement('canvas'), s = Math.min(1, 1280/img.width);
-      c.width = img.width*s; c.height = img.height*s;
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      res({name:file.name, type:'image/jpeg', base64:c.toDataURL('image/jpeg',0.8).split(',')[1]});
+/* 把資料送到 Google 試算表（照片存到 Google Drive） */
+function sendToCloud(){
+  if(!CLOUD_URL) return;
+  try{
+    var payload={
+      token: CLOUD_TOKEN,
+      unit: document.getElementById('unitInput').value.trim(),
+      date: toRocDate(document.getElementById('dateInput').value),
+      dateISO: document.getElementById('dateInput').value,
+      count: (document.getElementById('countInput').value.trim()||String(people.length)),
+      people: people.slice(),
+      items: collectItems(),
+      note: document.getElementById('noteInput').value.trim(),
+      photos: photos.map(function(p,i){
+        return {name:'photo'+(i+1)+'.jpg', type:'image/jpeg', base64:p.src.split(',')[1], caption:(p.caption||'').trim()};
+      })
     };
-    r.readAsDataURL(file);
+    fetch(CLOUD_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+      .then(function(r){ return r.text(); })
+      .then(function(t){
+        var j=null; try{ j=JSON.parse(t); }catch(e){}
+        if(!j||!j.ok){ alert('PDF 已產生，但資料沒有存進試算表：'+(j&&j.msg?j.msg:'回應異常')); }
+      })
+      .catch(function(e){ alert('PDF 已產生，但資料沒有存進試算表（網路問題）'); });
+  }catch(e){}
+}
+
+/* ---- 相依元件延後載入，避免載入失敗時整頁卡住 ---- */
+var LIBS_READY = false;
+function loadScript(src, cb){
+  var s = document.createElement('script');
+  s.src = src; s.onload = cb;
+  s.onerror = function(){ document.getElementById('loadwarn').style.display='block'; };
+  document.head.appendChild(s);
+}
+function loadLibs(){
+  loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', function(){
+    loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', function(){
+      LIBS_READY = true;
+    });
   });
 }
 
-async function submitForm(){
-  const btn = document.getElementById('btn'), msg = document.getElementById('msg');
-  btn.disabled = true; msg.textContent = '送出中…';
-  const data = {
-    token: TOKEN,
-    date: document.getElementById('date').value,
-    unit: document.getElementById('unit').value,
-    people: [...document.querySelectorAll('#people input:checked')].map(x=>x.value),
-    items: [...document.querySelectorAll('#items input')].map(x=>x.value).filter(Boolean),
-    note: document.getElementById('note').value,
-    photos: await Promise.all([...document.getElementById('photos').files].map(toBase64))
-  };
-  try{
-    // 用 text/plain 送出，可以避開瀏覽器的跨網域（CORS）限制
-    const r = await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data)});
-    const j = await r.json();
-    msg.textContent = j.ok ? '✅ 已存入試算表' : '❌ ' + j.msg;
-  }catch(e){ msg.textContent = '❌ 送出失敗：' + e; }
-  btn.disabled = false;
+var people = [];
+var photos = [];
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"]/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+  });
 }
+
+/* 西元 YYYY-MM-DD → 民國 格式 */
+function toRocDate(val){
+  if(!val) return '';
+  var parts=val.split('-');
+  if(parts.length!==3) return val;
+  var y=parseInt(parts[0],10)-1911;
+  var m=parseInt(parts[1],10);
+  var d=parseInt(parts[2],10);
+  return y+'年'+m+'月'+d+'日';
+}
+/* 民國 檔名用（去掉年月日符號）*/
+function rocForFile(val){
+  if(!val) return '工作日誌';
+  var parts=val.split('-');
+  if(parts.length!==3) return val;
+  return (parseInt(parts[0],10)-1911)+'-'+parts[1]+'-'+parts[2];
+}
+function updateDateShow(){
+  var el=document.getElementById('dateShow');
+  var roc=toRocDate(document.getElementById('dateInput').value);
+  el.textContent = roc ? ('民國 '+roc) : '';
+}
+
+/* 依施作單位更新填寫畫面表頭 */
+function updatePageTitle(){
+  document.getElementById('pageTitle').textContent = TITLE;
+  document.getElementById('companyName').textContent = COMPANY;
+  document.title = COMPANY + ' · ' + TITLE;
+}
+
+/* ---- 人員（多選面板）---- */
+/* 各施作單位人員名單（要增減人員改這裡）*/
+var FIXED_NAMES=[];
+
+/* 依施作單位產生勾選名單 */
+function buildUnitOptions(){
+  var u=document.getElementById('unitInput').value;
+  FIXED_NAMES = UNIT_PEOPLE[u] ? UNIT_PEOPLE[u].slice() : [];
+  var box=document.getElementById('msOpts');
+  if(!FIXED_NAMES.length){
+    box.innerHTML='<div class="hint" style="padding:10px 6px;margin:0;">請先在上方選擇施作單位，這裡就會列出該單位人員。</div>';
+    return;
+  }
+  var html='';
+  for(var i=0;i<FIXED_NAMES.length;i++){
+    var n=escapeHtml(FIXED_NAMES[i]);
+    html+='<label class="ms-opt"><input type="checkbox" class="ms-cb" value="'+n+'"> '+n+'</label>';
+  }
+  box.innerHTML=html;
+}
+function onUnitChange(){
+  people=[];
+  buildUnitOptions();
+  renderPeople();
+  toggleMsPanel(false);
+}
+
+function toggleMsPanel(open){
+  var panel=document.getElementById('msPanel');
+  var trigger=document.getElementById('msTrigger');
+  var show = (open===undefined) ? (panel.style.display==='none') : open;
+  if(show){
+    // 開啟前，依目前名單勾選固定人員
+    var cbs=document.querySelectorAll('.ms-cb');
+    for(var i=0;i<cbs.length;i++){ cbs[i].checked = (people.indexOf(cbs[i].value)!==-1); }
+    // 其他欄放入目前名單中「非固定」的人員
+    var others=people.filter(function(p){ return FIXED_NAMES.indexOf(p)===-1; });
+    document.getElementById('msOther').value = others.join('、');
+    panel.style.display='block'; trigger.classList.add('open');
+  } else {
+    panel.style.display='none'; trigger.classList.remove('open');
+  }
+}
+
+function confirmPeople(){
+  var result=[];
+  var cbs=document.querySelectorAll('.ms-cb');
+  for(var i=0;i<cbs.length;i++){ if(cbs[i].checked){ result.push(cbs[i].value); } }
+  // 解析「其他」欄：以頓號/逗號/空白/分號 分隔
+  var otherRaw=document.getElementById('msOther').value.trim();
+  if(otherRaw){
+    var parts=otherRaw.split(/[、,，;；\s]+/);
+    for(var j=0;j<parts.length;j++){
+      var nm=parts[j].trim();
+      if(nm && result.indexOf(nm)===-1){ result.push(nm); }
+    }
+  }
+  people = result;
+  renderPeople();
+  toggleMsPanel(false);
+}
+
+function removePerson(i){ people.splice(i,1); renderPeople(); }
+function renderPeople(){
+  var box = document.getElementById('peopleChips');
+  var html='';
+  for(var i=0;i<people.length;i++){
+    html += '<span class="chip">'+escapeHtml(people[i])+'<span data-rm="'+i+'">×</span></span>';
+  }
+  box.innerHTML = html;
+  document.getElementById('countInput').value = people.length || '';
+  // 更新觸發鈕文字
+  var t=document.getElementById('msTriggerText');
+  t.textContent = people.length ? ('已選 '+people.length+' 位（點此修改）') : (document.getElementById('unitInput').value ? '點此選擇人員' : '請先選擇施作單位');
+}
+
+/* ---- 工作項目 ---- */
+function addItem(val){
+  var list = document.getElementById('itemList');
+  var div = document.createElement('div');
+  div.className='item-row';
+  div.innerHTML =
+    '<div class="num"></div>'+
+    '<textarea class="item-content" placeholder="輸入工作項目內容">'+escapeHtml(val||'')+'</textarea>'+
+    '<button class="btn-del" type="button" data-delitem="1">×</button>';
+  list.appendChild(div);
+  renumber();
+}
+function renumber(){
+  var nums = document.querySelectorAll('#itemList .num');
+  for(var i=0;i<nums.length;i++){ nums[i].textContent = i+1; }
+}
+
+/* ---- 照片 ---- */
+function addPhotos(input){
+  var files = Array.prototype.slice.call(input.files);
+  var pending = files.length;
+  if(!pending) return;
+  files.forEach(function(file){
+    var reader = new FileReader();
+    reader.onload = function(e){
+      var img = new Image();
+      img.onload = function(){
+        var max=1200, w=img.width, h=img.height;
+        if(w>max||h>max){ var r=Math.min(max/w,max/h); w=w*r; h=h*r; }
+        var c=document.createElement('canvas');
+        c.width=w; c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        photos.push({src:c.toDataURL('image/jpeg',0.85),caption:''});
+        pending--; if(pending===0) renderPhotos();
+      };
+      img.onerror = function(){ pending--; if(pending===0) renderPhotos(); };
+      img.src=e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value='';
+}
+function removePhoto(i){ photos.splice(i,1); renderPhotos(); }
+function movePhoto(i,dir){
+  var j=i+dir;
+  if(j<0||j>=photos.length) return;
+  var t=photos[i]; photos[i]=photos[j]; photos[j]=t;
+  renderPhotos();
+}
+function renderPhotos(){
+  var box=document.getElementById('photoList');
+  var html='';
+  for(var i=0;i<photos.length;i++){
+    var p=photos[i];
+    html += '<div class="photo-block">'+
+      '<img src="'+p.src+'">'+
+      '<div class="cap-row">'+
+        '<button class="btn-del" style="background:#eef4fb;color:#2d5a8c;border-color:#cfdcea" type="button" data-mv="-1" data-i="'+i+'">↑</button>'+
+        '<button class="btn-del" style="background:#eef4fb;color:#2d5a8c;border-color:#cfdcea" type="button" data-mv="1" data-i="'+i+'">↓</button>'+
+        '<input type="text" placeholder="照片說明" value="'+escapeHtml(p.caption)+'" data-cap="'+i+'">'+
+        '<button class="btn-del" type="button" data-rmphoto="'+i+'">×</button>'+
+      '</div>'+
+    '</div>';
+  }
+  box.innerHTML = html;
+}
+
+function clearAll(){
+  if(!confirm('確定要清空所有內容嗎？')) return;
+  people=[]; photos=[];
+  document.getElementById('itemList').innerHTML='';
+  document.getElementById('unitInput').value='';
+  buildUnitOptions();
+  document.getElementById('dateInput').value='';
+  document.getElementById('noteInput').value='';
+  renderPeople(); renderPhotos(); addItem(); updatePageTitle();
+  (function(){
+    var t=new Date();
+    var mm=('0'+(t.getMonth()+1)).slice(-2);
+    var dd=('0'+t.getDate()).slice(-2);
+    document.getElementById('dateInput').value=t.getFullYear()+'-'+mm+'-'+dd;
+    updateDateShow();
+  })();
+}
+
+/* ---- 產生 PDF ---- */
+function buildSheet(){
+  var unit=document.getElementById('unitInput').value.trim()||'—';
+  var date=toRocDate(document.getElementById('dateInput').value)||'—';
+  var count=document.getElementById('countInput').value.trim()||people.length||'—';
+  var note=document.getElementById('noteInput').value.trim();
+  var items=collectItems();
+
+  var itemsHtml = items.length ? '' : '<p>—</p>';
+  for(var k=0;k<items.length;k++){ itemsHtml += '<p>'+(k+1)+'. '+escapeHtml(items[k])+'</p>'; }
+  var peopleStr = people.length ? people.map(escapeHtml).join('、') : '—';
+
+  /* 每頁 4 格，不足 4 張留空；沒有照片也保留一頁 4 格 */
+  function grid4(list){
+    var h='<div class="p4">';
+    for(var i=0;i<4;i++){
+      var p=list[i];
+      if(p){
+        h+='<div class="p4-cell"><div class="p4-cap">'+escapeHtml(p.caption.trim())+'</div>'+
+           '<div class="p4-img" style="background-image:url('+p.src+')"></div></div>';
+      }else{
+        h+='<div class="p4-cell"><div class="p4-cap"></div><div class="p4-img"></div></div>';
+      }
+    }
+    return h+'</div>';
+  }
+  var groups=[];
+  for(var g=0;g<photos.length;g+=4){ groups.push(photos.slice(g,g+4)); }
+  if(!groups.length) groups.push([]);
+
+  var hdr='<h2><span class="cohdr">'+escapeHtml(COMPANY)+'</span><br>'+escapeHtml(TITLE);
+  var html=
+    '<div class="page">'+hdr+'</h2>'+
+      '<table>'+
+        '<tr><td>施作單位：'+escapeHtml(unit)+'</td></tr>'+
+        '<tr><td>工作日期：'+escapeHtml(date)+'　　出勤人數：'+escapeHtml(String(count))+' 人</td></tr>'+
+        '<tr><td>出勤人員：'+peopleStr+'</td></tr>'+
+        '<tr><td class="items"><b>工作項目：</b>'+itemsHtml+'</td></tr>'+
+        '<tr><td class="th">工作照片'+(groups.length>1?'（第 1 頁，共 '+groups.length+' 頁）':'')+'</td></tr>'+
+      '</table>'+
+      grid4(groups[0])+
+      '<table class="note-row"><tr><td style="border-top:none;"><b>備註：</b>'+(note?escapeHtml(note):'')+'</td></tr></table>'+
+    '</div>';
+  for(var pi=1;pi<groups.length;pi++){
+    html+='<div class="page">'+hdr+'（照片續）</h2>'+
+      '<table><tr><td class="th">工作照片（第 '+(pi+1)+' 頁，共 '+groups.length+' 頁）</td></tr></table>'+
+      grid4(groups[pi])+
+    '</div>';
+  }
+  var sheet=document.getElementById('sheet');
+  sheet.innerHTML=html;
+  return sheet;
+}
+
+function exportPDF(){
+  if(!LIBS_READY){
+    document.getElementById('loadwarn').style.display='block';
+    alert('PDF 元件尚未載入完成，請確認網路連線後稍候再試。');
+    return;
+  }
+  var btn=document.getElementById('pdfBtn');
+  btn.textContent='產生中…'; btn.disabled=true;
+  var sheet=buildSheet();
+  setTimeout(function(){
+    var pages=sheet.querySelectorAll('.page');
+    var canvases=[];
+    var chain=Promise.resolve();
+    Array.prototype.forEach.call(pages,function(pg){
+      chain=chain.then(function(){
+        return html2canvas(pg,{scale:2,useCORS:true,backgroundColor:'#fff',width:794,height:1123}).then(function(c){ canvases.push(c); });
+      });
+    });
+    chain.then(function(){
+      window._logCanvases = canvases;
+      var box=document.getElementById('pvPages'); box.innerHTML='';
+      canvases.forEach(function(c){
+        var im=document.createElement('img'); im.alt='日誌預覽'; im.src=c.toDataURL('image/jpeg',0.9); box.appendChild(im);
+      });
+      box.scrollTop=0;
+      document.getElementById('previewModal').style.display='block';
+      document.body.style.overflow='hidden';
+      btn.textContent='輸出 PDF'; btn.disabled=false;
+    }).catch(function(e){
+      alert('產生預覽時發生問題，請再試一次。');
+      btn.textContent='輸出 PDF'; btn.disabled=false;
+    });
+  },300);
+}
+
+// 關閉預覽、返回修改
+function closePreview(){
+  document.getElementById('previewModal').style.display='none';
+  document.body.style.overflow='';
+}
+
+// 按「確定轉出」：用預覽用的畫面產生 PDF、送雲端、跳分享
+function confirmExport(){
+  var canvases = window._logCanvases;
+  if(!canvases || !canvases.length){ closePreview(); return; }
+  var goBtn=document.getElementById('pvGo');
+  goBtn.textContent='轉出中…'; goBtn.disabled=true;
+  try{
+    var jsPDF=window.jspdf.jsPDF;
+    var pdf=new jsPDF('p','mm','a4');
+    var pw=210, ph=297;
+    for(var ci=0;ci<canvases.length;ci++){
+      if(ci>0) pdf.addPage();
+      pdf.addImage(canvases[ci].toDataURL('image/jpeg',0.9),'JPEG',0,0,pw,ph);
+    }
+    var dateStr=rocForFile(document.getElementById('dateInput').value).replace(/[\/\\:*?"<>|]/g,'');
+    var unitStr=document.getElementById('unitInput').value.trim().replace(/[\/\\:*?"<>|]/g,'');
+    var fileName=TITLE+'_'+(unitStr?unitStr+'_':'')+dateStr+'.pdf';
+    var blob=pdf.output('blob');
+
+    // 資料送雲端（若已設定 CLOUD_URL）
+    sendToCloud();
+
+    var done=function(){
+      goBtn.textContent='確定轉出'; goBtn.disabled=false;
+      closePreview();
+    };
+
+    var file=null;
+    try{ file=new File([blob],fileName,{type:'application/pdf'}); }catch(e){ file=null; }
+
+    if(isMobileDevice() && file && navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:fileName})
+        .then(done)
+        .catch(function(){ fallbackDownload(blob,fileName); done(); });
+    } else {
+      fallbackDownload(blob,fileName);
+      done();
+    }
+  }catch(e){
+    alert('轉出時發生問題，請再試一次。');
+    goBtn.textContent='確定轉出'; goBtn.disabled=false;
+  }
+}
+
+/* 手機（iPhone / iPad / Android）才跳分享視窗；電腦直接下載 PDF */
+function isMobileDevice(){
+  var ua=navigator.userAgent||'';
+  if(/Android|iPhone|iPad|iPod/i.test(ua)) return true;
+  // iPadOS 會偽裝成 Mac，用觸控點判斷
+  if(/Macintosh/.test(ua) && navigator.maxTouchPoints>1) return true;
+  return false;
+}
+
+function fallbackDownload(blob,fileName){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url; a.download=fileName;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+}
+
+/* ---- 事件綁定 ---- */
+document.getElementById('msTrigger').addEventListener('click', function(e){
+  e.stopPropagation(); toggleMsPanel();
+});
+document.getElementById('msConfirm').addEventListener('click', function(e){
+  e.stopPropagation(); confirmPeople();
+});
+document.getElementById('msPanel').addEventListener('click', function(e){ e.stopPropagation(); });
+// 點面板外的地方關閉面板
+document.addEventListener('click', function(){ toggleMsPanel(false); });
+document.getElementById('peopleChips').addEventListener('click', function(e){
+  var rm=e.target.getAttribute('data-rm');
+  if(rm!==null) removePerson(parseInt(rm,10));
+});
+document.getElementById('addItemBtn').addEventListener('click', function(){ addItem(); });
+document.getElementById('itemList').addEventListener('click', function(e){
+  if(e.target.getAttribute('data-delitem')){ e.target.parentElement.remove(); renumber(); }
+});
+document.getElementById('photoInput').addEventListener('change', function(){ addPhotos(this); });
+document.getElementById('photoList').addEventListener('click', function(e){
+  var mv=e.target.getAttribute('data-mv');
+  var rmp=e.target.getAttribute('data-rmphoto');
+  if(mv!==null && e.target.getAttribute('data-i')!==null){ movePhoto(parseInt(e.target.getAttribute('data-i'),10), parseInt(mv,10)); }
+  else if(rmp!==null){ removePhoto(parseInt(rmp,10)); }
+});
+document.getElementById('photoList').addEventListener('input', function(e){
+  var cap=e.target.getAttribute('data-cap');
+  if(cap!==null){ photos[parseInt(cap,10)].caption=e.target.value; }
+});
+document.getElementById('clearBtn').addEventListener('click', clearAll);
+document.getElementById('pdfBtn').addEventListener('click', exportPDF);
+document.getElementById('pvGo').addEventListener('click', confirmExport);
+document.getElementById('pvBack').addEventListener('click', closePreview);
+document.getElementById('dateInput').addEventListener('change', updateDateShow);
+document.getElementById('unitInput').addEventListener('change', onUnitChange);
+
+/* ---- 啟動 ---- */
+(function(){
+  var sel=document.getElementById('unitInput');
+  var h='<option value="">請選擇施作單位</option>';
+  for(var u in UNIT_PEOPLE){ h+='<option value="'+escapeHtml(u)+'">'+escapeHtml(u)+'</option>'; }
+  sel.innerHTML=h;
+})();
+buildUnitOptions();
+renderPeople();
+addItem();
+updatePageTitle();
+// 預設帶入今天
+(function(){
+  var t=new Date();
+  var mm=('0'+(t.getMonth()+1)).slice(-2);
+  var dd=('0'+t.getDate()).slice(-2);
+  document.getElementById('dateInput').value=t.getFullYear()+'-'+mm+'-'+dd;
+  updateDateShow();
+})();
+loadLibs();
 </script>
 </body>
 </html>
